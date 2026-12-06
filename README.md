@@ -56,3 +56,37 @@ Transform your ideas into custom Lightning apps that extend CRM workflows direct
 - [Salesforce CLI Plugin Development Guide](https://developer.salesforce.com/docs/platform/salesforce-cli-plugin/guide/conceptual-overview.html)
 - [Salesforce VS Code Extensions Documentation](https://developer.salesforce.com/tools/vscode/)
 
+## Pattern-Based Trigger Cards (Stage 1 Explaianation)
+
+Code ratne se yaad nahi rehta; **Problem-to-Pattern Mapping** yaad rehti hai. Har concept ke liye apni notebook, Notion, ya README mein ek 4-line Trigger Card banayein:
+
+1. **Triggering Signal (Kab use karna hai?):** Requirement mein kaunsa keyword dekhte hi yeh pattern yaad aana chahiye.
+2. **Core Pattern (3-Step Skeleton):** Code ka exact flow.
+3. **Trap / Governor Limit (Kya galat ho sakta hai?):** Production bug jo is pattern mein aa sakta hai.
+4. **One-Liner Interview Pitch:** 15 seconds mein pattern kaise explain karein.
+
+### Card 1: Bulkified Parent Lookup & Validation
+
+- **Signal:** "Child record save hone se pehle Parent ki field check karni hai" (for example, Warranty Active hai ya nahi).
+- **3-Step Skeleton:** `Collect Parent IDs in Set<Id>` -> `Query Parent into Map<Id, Parent__c>` -> `Loop Child, get Parent from Map, call addError()`.
+- **Trap:** Loop ke andar SOQL likhne se `101 SOQL Error` aa sakta hai. `parentMap.get(id)` par null check na lagane se `NullPointerException` aa sakta hai.
+- **Pitch:** "Main hamesha `Before` context mein `Set<Id>` aur `Map` pattern use karta hoon, taaki 200+ records ke bulk upload mein sirf 1 SOQL query lage aur invalid records database commit se pehle block ho jayein."
+
+### Card 2: Zero-SOQL Configuration & Bypass
+
+- **Signal:** "Limits, mappings, ya trigger on/off switch chahiye bina deployment ke."
+- **3-Step Skeleton:** `Create Custom Metadata (__mdt)` -> `Load via Metadata__mdt.getAll().values()` -> `Map by Key / Check Bypass in Base TriggerHandler`.
+- **Trap:** `getAll()` Long Text Area ke sirf 255 characters lata hai; us field ke liye SOQL zaroori hai.
+- **Pitch:** "Hard-coding aur SOQL bachane ke liye humne `Custom Metadata` ka `getAll()` cache use kiya, jisse admin code deployment ke bina limits change kar sakta hai ya migration user ke liye trigger bypass kar sakta hai."
+
+### Card 3: Chunk-Safe Recursion & Parent Rollup
+
+- **Signal:** "Child ke status change par Parent par count/sum update karna hai (Lookup relationship mein)."
+- **3-Step Skeleton:** `After Trigger` -> `Filter only changed records (oldMap) + check Set<Id> recursion` -> `AggregateResult SOQL` -> `Default 0 if missing in Map` -> `Update Parent`.
+- **Trap:** `static Boolean isFirstRun` use karne se 200 se zyada records hone par second chunk skip ho sakta hai. Last approved child delete/reject hone par `0` count handle na karna bhi parent rollup ko galat chhod sakta hai.
+- **Pitch:** "200-record chunking safe rakhne ke liye maine `static Boolean` ki jagah `static Set<Id>` use kiya, aur `AggregateResult` ke saath missing keys ko `0` default kiya, taaki parent rollup hamesha accurate rahe."
+
+
+
+
+
