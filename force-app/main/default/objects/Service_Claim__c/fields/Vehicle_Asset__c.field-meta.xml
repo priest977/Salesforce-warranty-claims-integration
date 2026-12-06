@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Vehicle_Asset__c</fullName>
+    <deleteConstraint>SetNull</deleteConstraint>
+    <label>Vehicle Asset</label>
+    <referenceTo>Vehicle_Asset__c</referenceTo>
+    <relationshipLabel>Service Claims</relationshipLabel>
+    <relationshipName>Service_Claims</relationshipName>
+    <type>Lookup</type>
+</CustomField>
